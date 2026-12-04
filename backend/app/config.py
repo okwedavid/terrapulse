@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     db_max_overflow: int = 5
 
     # --- auth ---
-    jwt_secret: str = "dev-only-insecure-change-me"
+    jwt_secret: str = "dev-only-insecure-change-me-use-32-bytes-min"
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60
     refresh_token_days: int = 14
