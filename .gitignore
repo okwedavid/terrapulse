@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+.hypothesis/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Data & artifacts (regenerate with make data / make train)
+.cache/
+.storage/
+artifacts/models/*.pkl
+artifacts/models/*.pt
+artifacts/models/*.onnx
+artifacts/runs/
+backend/data/generated/
+*.db
+*.sqlite
+*.sqlite3
+*.npz
+*.tif
+*.tiff
+*.zip
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Logs
+*.log
+logs/
