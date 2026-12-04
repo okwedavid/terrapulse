@@ -121,7 +121,20 @@ def read_window(url: str, bounds: tuple[float, float, float, float], *, max_size
         b = bounds
         if ds.crs and str(ds.crs).upper() != "EPSG:4326":
             b = transform_bounds("EPSG:4326", ds.crs, *bounds)
-        window = from_bounds(*b, transform=ds.transform)
+        # Clip the request to the raster's own extent. Without this a bbox that only
+        # partly overlaps the scene (or a scene in a projected CRS whose bounds do not
+        # align with the degree box) throws WindowError or reads out of range.
+        import rasterio.transform as _rt
+
+        left, bottom, right, top = ds.bounds
+        cl, cb = max(b[0], left), max(b[1], bottom)
+        cr, ct = min(b[2], right), min(b[3], top)
+        if cr <= cl or ct <= cb:
+            raise ValueError(f"requested bounds {bounds} do not intersect raster extent {ds.bounds}")
+        window = from_bounds(cl, cb, cr, ct, transform=ds.transform)
+        window = window.intersection(rasterio.windows.Window(0, 0, ds.width, ds.height))
+        if window.width < 1 or window.height < 1:
+            raise ValueError(f"window collapsed after clipping for bounds {bounds}")
         # choose an output shape that bounds memory but keeps aspect ratio
         win_w, win_h = int(window.width), int(window.height)
         if win_w <= 0 or win_h <= 0:

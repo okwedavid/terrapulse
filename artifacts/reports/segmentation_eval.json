@@ -1,0 +1,180 @@
+{
+  "task": "sentinel1_water_segmentation",
+  "label_definition": "VV backscatter < -7.5 dB (calibrated threshold)",
+  "important_caveat": "Labels are a physical threshold on the same radar data the model consumes, not a human flood survey. Metrics measure agreement with that threshold, and are not a flood-detection accuracy claim.",
+  "protocol": {
+    "train_aois": {
+      "train_a": [
+        6.6,
+        4.5,
+        7.2,
+        5.0
+      ],
+      "train_b": [
+        5.4,
+        5.2,
+        6.0,
+        5.7
+      ]
+    },
+    "holdout_aoi": [
+      6.75,
+      4.4,
+      7.05,
+      4.7
+    ],
+    "spatially_disjoint": true,
+    "acquisition_window": [
+      "2024-09-01",
+      "2024-10-31"
+    ],
+    "epochs": 12,
+    "lr": 0.002,
+    "batch": 4,
+    "seed": 42
+  },
+  "dataset": {
+    "train_patches": 16,
+    "holdout_patches": 9,
+    "patch_px": 128,
+    "train_pixels": 262144,
+    "holdout_pixels": 147456,
+    "train_water_fraction": 0.11064,
+    "holdout_water_fraction": 0.25422
+  },
+  "model": {
+    "architecture": "U-Net (2 in-ch, base 16, depth 3)",
+    "params": 482593,
+    "loss": "Dice + BCE (0.5/0.5), valid-pixel masked",
+    "optimiser": "AdamW lr=2.0e-03 wd=1e-4, cosine schedule"
+  },
+  "held_out_results": {
+    "unet": {
+      "iou": 0.7823,
+      "dice": 0.8778,
+      "precision": 0.791,
+      "recall": 0.9862,
+      "f1": 0.8778,
+      "tp": 36967,
+      "fp": 9769,
+      "fn": 519,
+      "tn": 100201,
+      "n_pixels": 147456,
+      "positive_rate": 0.25422
+    },
+    "threshold_baseline_calibrated": {
+      "iou": 1.0,
+      "dice": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 37486,
+      "fp": 0,
+      "fn": 0,
+      "tn": 109970,
+      "n_pixels": 147456,
+      "positive_rate": 0.25422
+    },
+    "threshold_baseline_textbook_-17dB": {
+      "iou": 0.1976,
+      "dice": 0.33,
+      "precision": 1.0,
+      "recall": 0.1976,
+      "f1": 0.33,
+      "tp": 7407,
+      "fp": 0,
+      "fn": 30079,
+      "tn": 109970,
+      "n_pixels": 147456,
+      "positive_rate": 0.25422
+    }
+  },
+  "inference_latency_ms_per_patch": 11.94,
+  "training_history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.70411,
+      "holdout_iou": 0.2542,
+      "holdout_dice": 0.4054,
+      "holdout_f1": 0.4054
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.63324,
+      "holdout_iou": 0.4696,
+      "holdout_dice": 0.6391,
+      "holdout_f1": 0.6391
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.60441,
+      "holdout_iou": 0.6192,
+      "holdout_dice": 0.7648,
+      "holdout_f1": 0.7648
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.57748,
+      "holdout_iou": 0.6882,
+      "holdout_dice": 0.8153,
+      "holdout_f1": 0.8153
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.56428,
+      "holdout_iou": 0.7179,
+      "holdout_dice": 0.8358,
+      "holdout_f1": 0.8358
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.56005,
+      "holdout_iou": 0.7018,
+      "holdout_dice": 0.8247,
+      "holdout_f1": 0.8247
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.54416,
+      "holdout_iou": 0.7122,
+      "holdout_dice": 0.8319,
+      "holdout_f1": 0.8319
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.53344,
+      "holdout_iou": 0.7515,
+      "holdout_dice": 0.8581,
+      "holdout_f1": 0.8581
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.52619,
+      "holdout_iou": 0.7799,
+      "holdout_dice": 0.8763,
+      "holdout_f1": 0.8763
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.53447,
+      "holdout_iou": 0.7822,
+      "holdout_dice": 0.8778,
+      "holdout_f1": 0.8778
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.52173,
+      "holdout_iou": 0.7803,
+      "holdout_dice": 0.8766,
+      "holdout_f1": 0.8766
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.52315,
+      "holdout_iou": 0.7823,
+      "holdout_dice": 0.8778,
+      "holdout_f1": 0.8778
+    }
+  ],
+  "elapsed_s": 27.4
+}
