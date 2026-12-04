@@ -208,3 +208,22 @@ def landcover_at(lat: float, lon: float, half_deg: float = 0.004) -> dict:
         "source_url": win.source_url,
         "from_cache": win.from_cache,
     }
+
+
+def resample_to_shape(arr: np.ndarray, shape: tuple[int, int], *, nearest: bool = True) -> np.ndarray:
+    """Nearest-neighbour resample of a small window onto an exact target grid shape."""
+    shape = (int(shape[0]), int(shape[1]))
+    arr = np.asarray(arr)
+    if arr.ndim != 2:  # e.g. (1, H, W) from a masked band read
+        arr = np.squeeze(arr)
+    if arr.shape == shape:
+        return arr
+    ri = (np.arange(shape[0]) * (arr.shape[0] / shape[0])).astype(int).clip(0, arr.shape[0] - 1)
+    ci = (np.arange(shape[1]) * (arr.shape[1] / shape[1])).astype(int).clip(0, arr.shape[1] - 1)
+    return arr[np.ix_(ri, ci)]
+
+
+def landcover_grid(bounds: tuple[float, float, float, float], shape: tuple[int, int]) -> np.ndarray:
+    """Land-cover class grid aligned exactly to a terrain grid of the given shape."""
+    win = read_worldcover(bounds, max_size=max(shape))
+    return resample_to_shape(win.data.astype("int16"), (int(shape[0]), int(shape[1])))

@@ -72,8 +72,10 @@ class Settings(BaseSettings):
     embedding_dim: int = 256
 
     # --- ml artifacts ---
-    model_dir: str = "./artifacts/models"
-    artifacts_dir: str = "./artifacts"
+    # Resolved against the repository root so the API behaves identically whether it is
+    # launched from /backend (uvicorn), from the repo root (make), or from a container.
+    model_dir: str = ""
+    artifacts_dir: str = ""
     onnx_inference: bool = True
 
     @field_validator("cors_origins", "allowed_hosts", mode="before")
@@ -82,6 +84,25 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return [s.strip() for s in v.split(",") if s.strip()]
         return v
+
+    @property
+    def repo_root(self):
+        from pathlib import Path
+
+        # backend/app/config.py -> backend -> repo root
+        return Path(__file__).resolve().parents[2]
+
+    @property
+    def resolved_model_dir(self):
+        from pathlib import Path
+
+        return Path(self.model_dir) if self.model_dir else self.repo_root / "artifacts" / "models"
+
+    @property
+    def resolved_artifacts_dir(self):
+        from pathlib import Path
+
+        return Path(self.artifacts_dir) if self.artifacts_dir else self.repo_root / "artifacts"
 
     @property
     def is_production(self) -> bool:

@@ -1,0 +1,586 @@
+{
+  "model": "flood_susceptibility_xgb_v1.pkl",
+  "threshold": 0.6,
+  "info": {
+    "n_train": 101282,
+    "positive_rate": 0.0289,
+    "threshold": 0.85,
+    "feature_importance": {
+      "is_mangrove": 0.26939,
+      "dist_to_water_m": 0.21359,
+      "landcover_class": 0.174,
+      "elevation_m": 0.03857,
+      "is_tree": 0.0375,
+      "is_bare": 0.02969,
+      "is_built_up": 0.02481,
+      "is_cropland": 0.0248,
+      "rel_elev_3000": 0.02442,
+      "hand_m": 0.0238,
+      "flow_dist_m": 0.02305,
+      "is_grassland": 0.02211,
+      "rel_elev_1000": 0.02027,
+      "twi": 0.0195,
+      "slope_deg": 0.01916,
+      "log_flow_accum": 0.01769,
+      "rel_elev_250": 0.01767,
+      "is_wetland": 0.0
+    },
+    "trained_at": "2026-12-04T16:04:59.897957+00:00",
+    "regions": {
+      "delta_east": {
+        "shape": [
+          175,
+          200
+        ],
+        "bounds": [
+          6.6,
+          4.5,
+          7.4,
+          5.2
+        ],
+        "cell_size_m": [
+          444.48,
+          444.48
+        ],
+        "valid": "[ True  True  True ...  True  True  True]",
+        "terrain_summary": {
+          "elevation_median_m": 13.64824390411377,
+          "slope_median_deg": 0.12302693917840242,
+          "drainage_fraction": 0.05
+        },
+        "permanent_water_fraction": 0.07857142857142857,
+        "region": "delta_east",
+        "region_label": "Eastern Niger Delta (mangrove, tidal flats)",
+        "label_method": "GSW seasonality >= 2 months/yr => flood-prone (1); permanent water (>=10 months) excluded",
+        "positive_rate": 0.046742382609757584
+      },
+      "delta_west": {
+        "shape": [
+          175,
+          200
+        ],
+        "bounds": [
+          5.4,
+          5.2,
+          6.2,
+          5.9
+        ],
+        "cell_size_m": [
+          444.24,
+          444.24
+        ],
+        "valid": "[ True  True  True ...  True  True  True]",
+        "terrain_summary": {
+          "elevation_median_m": 8.163638591766357,
+          "slope_median_deg": 0.14251353532126262,
+          "drainage_fraction": 0.05002857142857143
+        },
+        "permanent_water_fraction": 0.05928571428571429,
+        "region": "delta_west",
+        "region_label": "Western Niger Delta around Warri",
+        "label_method": "GSW seasonality >= 2 months/yr => flood-prone (1); permanent water (>=10 months) excluded",
+        "positive_rate": 0.02655892575978135
+      },
+      "benue": {
+        "shape": [
+          175,
+          200
+        ],
+        "bounds": [
+          8.25,
+          7.35,
+          9.05,
+          8.05
+        ],
+        "cell_size_m": [
+          443.27,
+          443.27
+        ],
+        "valid": "[ True  True  True ...  True  True  True]",
+        "terrain_summary": {
+          "elevation_median_m": 111.35057067871094,
+          "slope_median_deg": 0.6157224796922756,
+          "drainage_fraction": 0.05
+        },
+        "permanent_water_fraction": 0.017628571428571427,
+        "region": "benue",
+        "region_label": "Benue river floodplain around Makurdi",
+        "label_method": "GSW seasonality >= 2 months/yr => flood-prone (1); permanent water (>=10 months) excluded",
+        "positive_rate": 0.014368887486735309
+      }
+    },
+    "production_threshold": 0.6
+  },
+  "evaluation": {
+    "roc_auc": {
+      "mean": 0.8099,
+      "std": 0.0324,
+      "min": 0.7761,
+      "max": 0.8536,
+      "n_folds": 3
+    },
+    "average_precision": {
+      "mean": 0.1157,
+      "std": 0.0378,
+      "min": 0.0756,
+      "max": 0.1663,
+      "n_folds": 3
+    },
+    "f1": {
+      "mean": 0.1968,
+      "std": 0.048,
+      "min": 0.135,
+      "max": 0.2521,
+      "n_folds": 3
+    },
+    "precision": {
+      "mean": 0.1455,
+      "std": 0.0528,
+      "min": 0.0753,
+      "max": 0.2028,
+      "n_folds": 3
+    },
+    "recall": {
+      "mean": 0.4913,
+      "std": 0.204,
+      "min": 0.2036,
+      "max": 0.6532,
+      "n_folds": 3
+    },
+    "brier": {
+      "mean": 0.1099,
+      "std": 0.0653,
+      "min": 0.0222,
+      "max": 0.1787,
+      "n_folds": 3
+    },
+    "balanced_accuracy": {
+      "mean": 0.6805,
+      "std": 0.0599,
+      "min": 0.596,
+      "max": 0.7282,
+      "n_folds": 3
+    }
+  },
+  "folds": [
+    {
+      "held_out": "delta_east",
+      "roc_auc": 0.8536,
+      "average_precision": 0.1663,
+      "brier": 0.1289,
+      "f1": 0.2521,
+      "precision": 0.1584,
+      "recall": 0.6172,
+      "threshold": 0.6,
+      "n": 32754,
+      "n_positive": 1531,
+      "confusion": {
+        "tn": 26203,
+        "fp": 5020,
+        "fn": 586,
+        "tp": 945
+      },
+      "balanced_accuracy": 0.7282,
+      "threshold_from_training": 0.85,
+      "metrics_at_training_threshold": {
+        "roc_auc": 0.8536,
+        "average_precision": 0.1663,
+        "brier": 0.1289,
+        "f1": 0.2125,
+        "precision": 0.1857,
+        "recall": 0.2482,
+        "threshold": 0.85,
+        "n": 32754,
+        "n_positive": 1531,
+        "confusion": {
+          "tn": 29557,
+          "fp": 1666,
+          "fn": 1151,
+          "tp": 380
+        },
+        "balanced_accuracy": 0.5974
+      },
+      "metrics_at_0_5": {
+        "roc_auc": 0.8536,
+        "average_precision": 0.1663,
+        "brier": 0.1289,
+        "f1": 0.2525,
+        "precision": 0.1538,
+        "recall": 0.7054,
+        "threshold": 0.5,
+        "n": 32754,
+        "n_positive": 1531,
+        "confusion": {
+          "tn": 25280,
+          "fp": 5943,
+          "fn": 451,
+          "tp": 1080
+        },
+        "balanced_accuracy": 0.7575
+      },
+      "operating_curve": [
+        {
+          "threshold": 0.1,
+          "precision": 0.1208,
+          "recall": 0.9523,
+          "f1": 0.2144,
+          "predicted_positive": 12070
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.134,
+          "recall": 0.9014,
+          "f1": 0.2333,
+          "predicted_positive": 10301
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.1403,
+          "recall": 0.8341,
+          "f1": 0.2402,
+          "predicted_positive": 9102
+        },
+        {
+          "threshold": 0.4,
+          "precision": 0.147,
+          "recall": 0.7773,
+          "f1": 0.2472,
+          "predicted_positive": 8096
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.1538,
+          "recall": 0.7054,
+          "f1": 0.2525,
+          "predicted_positive": 7023
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.1584,
+          "recall": 0.6172,
+          "f1": 0.2521,
+          "predicted_positive": 5965
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.1661,
+          "recall": 0.5101,
+          "f1": 0.2506,
+          "predicted_positive": 4703
+        },
+        {
+          "threshold": 0.8,
+          "precision": 0.1753,
+          "recall": 0.3553,
+          "f1": 0.2347,
+          "predicted_positive": 3104
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.197,
+          "recall": 0.1208,
+          "f1": 0.1498,
+          "predicted_positive": 939
+        }
+      ]
+    },
+    {
+      "held_out": "delta_west",
+      "roc_auc": 0.8,
+      "average_precision": 0.0756,
+      "brier": 0.1787,
+      "f1": 0.135,
+      "precision": 0.0753,
+      "recall": 0.6532,
+      "threshold": 0.6,
+      "n": 33661,
+      "n_positive": 894,
+      "confusion": {
+        "tn": 25595,
+        "fp": 7172,
+        "fn": 310,
+        "tp": 584
+      },
+      "balanced_accuracy": 0.7172,
+      "threshold_from_training": 0.85,
+      "metrics_at_training_threshold": {
+        "roc_auc": 0.8,
+        "average_precision": 0.0756,
+        "brier": 0.1787,
+        "f1": 0.1317,
+        "precision": 0.0842,
+        "recall": 0.302,
+        "threshold": 0.85,
+        "n": 33661,
+        "n_positive": 894,
+        "confusion": {
+          "tn": 29832,
+          "fp": 2935,
+          "fn": 624,
+          "tp": 270
+        },
+        "balanced_accuracy": 0.6062
+      },
+      "metrics_at_0_5": {
+        "roc_auc": 0.8,
+        "average_precision": 0.0756,
+        "brier": 0.1787,
+        "f1": 0.1259,
+        "precision": 0.069,
+        "recall": 0.7226,
+        "threshold": 0.5,
+        "n": 33661,
+        "n_positive": 894,
+        "confusion": {
+          "tn": 24045,
+          "fp": 8722,
+          "fn": 248,
+          "tp": 646
+        },
+        "balanced_accuracy": 0.7282
+      },
+      "operating_curve": [
+        {
+          "threshold": 0.1,
+          "precision": 0.0529,
+          "recall": 0.9139,
+          "f1": 0.1,
+          "predicted_positive": 15439
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.0587,
+          "recall": 0.8702,
+          "f1": 0.11,
+          "predicted_positive": 13255
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.0625,
+          "recall": 0.8378,
+          "f1": 0.1164,
+          "predicted_positive": 11980
+        },
+        {
+          "threshold": 0.4,
+          "precision": 0.0654,
+          "recall": 0.7875,
+          "f1": 0.1208,
+          "predicted_positive": 10760
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.069,
+          "recall": 0.7226,
+          "f1": 0.1259,
+          "predicted_positive": 9368
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.0753,
+          "recall": 0.6532,
+          "f1": 0.135,
+          "predicted_positive": 7756
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.0799,
+          "recall": 0.5436,
+          "f1": 0.1393,
+          "predicted_positive": 6085
+        },
+        {
+          "threshold": 0.8,
+          "precision": 0.0889,
+          "recall": 0.4004,
+          "f1": 0.1455,
+          "predicted_positive": 4028
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.0795,
+          "recall": 0.2125,
+          "f1": 0.1157,
+          "predicted_positive": 2391
+        }
+      ]
+    },
+    {
+      "held_out": "benue",
+      "roc_auc": 0.7761,
+      "average_precision": 0.1051,
+      "brier": 0.0222,
+      "f1": 0.2032,
+      "precision": 0.2028,
+      "recall": 0.2036,
+      "threshold": 0.6,
+      "n": 34867,
+      "n_positive": 501,
+      "confusion": {
+        "tn": 33965,
+        "fp": 401,
+        "fn": 399,
+        "tp": 102
+      },
+      "balanced_accuracy": 0.596,
+      "threshold_from_training": 0.8,
+      "metrics_at_training_threshold": {
+        "roc_auc": 0.7761,
+        "average_precision": 0.1051,
+        "brier": 0.0222,
+        "f1": 0.1501,
+        "precision": 0.2132,
+        "recall": 0.1158,
+        "threshold": 0.8,
+        "n": 34867,
+        "n_positive": 501,
+        "confusion": {
+          "tn": 34152,
+          "fp": 214,
+          "fn": 443,
+          "tp": 58
+        },
+        "balanced_accuracy": 0.5548
+      },
+      "metrics_at_0_5": {
+        "roc_auc": 0.7761,
+        "average_precision": 0.1051,
+        "brier": 0.0222,
+        "f1": 0.2205,
+        "precision": 0.1951,
+        "recall": 0.2535,
+        "threshold": 0.5,
+        "n": 34867,
+        "n_positive": 501,
+        "confusion": {
+          "tn": 33842,
+          "fp": 524,
+          "fn": 374,
+          "tp": 127
+        },
+        "balanced_accuracy": 0.6191
+      },
+      "operating_curve": [
+        {
+          "threshold": 0.1,
+          "precision": 0.076,
+          "recall": 0.505,
+          "f1": 0.1321,
+          "predicted_positive": 3329
+        },
+        {
+          "threshold": 0.2,
+          "precision": 0.1091,
+          "recall": 0.3792,
+          "f1": 0.1695,
+          "predicted_positive": 1741
+        },
+        {
+          "threshold": 0.3,
+          "precision": 0.1474,
+          "recall": 0.3433,
+          "f1": 0.2062,
+          "predicted_positive": 1167
+        },
+        {
+          "threshold": 0.4,
+          "precision": 0.1723,
+          "recall": 0.2934,
+          "f1": 0.2171,
+          "predicted_positive": 853
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.1951,
+          "recall": 0.2535,
+          "f1": 0.2205,
+          "predicted_positive": 651
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.2028,
+          "recall": 0.2036,
+          "f1": 0.2032,
+          "predicted_positive": 503
+        },
+        {
+          "threshold": 0.7,
+          "precision": 0.2089,
+          "recall": 0.1597,
+          "f1": 0.181,
+          "predicted_positive": 383
+        },
+        {
+          "threshold": 0.8,
+          "precision": 0.2132,
+          "recall": 0.1158,
+          "f1": 0.1501,
+          "predicted_positive": 272
+        },
+        {
+          "threshold": 0.9,
+          "precision": 0.218,
+          "recall": 0.0579,
+          "f1": 0.0915,
+          "predicted_positive": 133
+        }
+      ]
+    }
+  ],
+  "config": {
+    "protocol": "leave-one-region-out (3 contiguous longitude bands)",
+    "regions": {
+      "delta_east": {
+        "bounds": [
+          6.6,
+          4.5,
+          7.4,
+          5.2
+        ],
+        "label": "Eastern Niger Delta (mangrove, tidal flats)"
+      },
+      "delta_west": {
+        "bounds": [
+          5.4,
+          5.2,
+          6.2,
+          5.9
+        ],
+        "label": "Western Niger Delta around Warri"
+      },
+      "benue": {
+        "bounds": [
+          8.25,
+          7.35,
+          9.05,
+          8.05
+        ],
+        "label": "Benue river floodplain around Makurdi"
+      }
+    },
+    "calibrated": false,
+    "seed": 42,
+    "production_threshold": 0.6,
+    "features": [
+      "elevation_m",
+      "slope_deg",
+      "twi",
+      "hand_m",
+      "flow_dist_m",
+      "log_flow_accum",
+      "rel_elev_250",
+      "rel_elev_1000",
+      "rel_elev_3000",
+      "landcover_class",
+      "is_built_up",
+      "is_wetland",
+      "is_mangrove",
+      "is_tree",
+      "is_cropland",
+      "is_grassland",
+      "is_bare",
+      "dist_to_water_m"
+    ],
+    "note": "No rainfall/climate-constant features; static terrain+land-cover model only."
+  }
+}

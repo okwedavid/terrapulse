@@ -208,9 +208,23 @@ def compute_terrain(bounds: tuple[float, float, float, float], *, max_size: int 
     for label, radius_cells in (("250m", max(2, int(250 / cell_w))),
                                 ("1000m", max(3, int(1000 / cell_w))),
                                 ("3000m", max(4, int(3000 / cell_w)))):
-        size = min(radius_cells * 2 + 1, (min(n_rows, n_cols) - 1) | 1)
+        # A naive median filter at these radii explodes: a 3 km radius on a ~31 m
+        # inference grid needs a 193x193 kernel (~6 GB of rank-filter scratch). So we
+        # decimate first, filter at reduced resolution, then upsample. The physical
+        # scale is preserved because both grid spacing and kernel shrink together.
         med_filled = np.where(valid, elev_f, np.nanmedian(elev_f[valid]))
-        local_med = ndimage.median_filter(med_filled, size=size, mode="nearest")
+        factor = max(1, int(np.ceil(radius_cells / 12.0)))
+        small = med_filled[::factor, ::factor]
+        kernel = max(3, int(round((radius_cells * 2 + 1) / factor)))
+        kernel = min(kernel | 1, (min(small.shape) - 1) | 1)
+        if kernel >= 3 and min(small.shape) >= 3:
+            smooth = ndimage.median_filter(small, size=kernel, mode="nearest")
+        else:
+            smooth = ndimage.uniform_filter(small, size=3, mode="nearest")
+        local_med = ndimage.zoom(
+            smooth, (elev_f.shape[0] / smooth.shape[0], elev_f.shape[1] / smooth.shape[1]),
+            order=1, mode="nearest",
+        )[: elev_f.shape[0], : elev_f.shape[1]]
         rel_elev[label] = np.where(valid, elev_f - local_med, np.nan)
 
     return TerrainGrid(
