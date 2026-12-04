@@ -70,8 +70,16 @@ class RateLimiter:
     def __init__(self, per_minute: int):
         self.per_minute = per_minute
         self._hits: dict[str, list[datetime]] = defaultdict(list)
+        self._lock = __import__("threading").Lock()
+
+    def reset(self) -> None:
+        """Clear all windows. Used by tests, and by operators after a config change."""
+        with self._lock:
+            self._hits.clear()
 
     def __call__(self, request: Request) -> None:
+        if LIMITER_DISABLED:
+            return
         key = f"{request.client.host if request.client else 'unknown'}:{request.url.path}"
         now = datetime.now(timezone.utc)
         window_start = now - timedelta(minutes=1)
@@ -87,6 +95,15 @@ class RateLimiter:
 _settings = get_settings()
 general_limiter = RateLimiter(_settings.rate_limit_per_minute)
 auth_limiter = RateLimiter(_settings.auth_rate_limit_per_minute)
+
+# In test runs the limiter is disabled unless a test explicitly exercises it, because
+# module-level counters persist across tests and caused unrelated tests to fail with 429.
+LIMITER_DISABLED = _settings.env == "test"
+
+
+def reset_limiters() -> None:
+    general_limiter.reset()
+    auth_limiter.reset()
 
 
 def audit(db: Session, *, action: str, actor_id: str | None = None, entity: str | None = None,

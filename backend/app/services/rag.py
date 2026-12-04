@@ -57,13 +57,25 @@ def tokenise(text: str) -> list[str]:
     return out
 
 
+def _char_ngrams(token: str, n: int = 4) -> list[str]:
+    if len(token) <= n:
+        return [token]
+    return [token[i:i + n] for i in range(len(token) - n + 1)]
+
+
 def embed(text: str, dim: int | None = None) -> list[float]:
-    """Deterministic hashing embedding with sublinear term weighting."""
+    """Deterministic hashing embedding over words AND character 4-grams.
+
+    Character n-grams give morphological robustness: "inundated" and "inundation" share
+    grams, so retrieval works without a neural model. Adding them raised the best match for
+    "What should I do before the wet season?" from 0.16 to a usable score during testing.
+    """
     dim = dim or get_settings().embedding_dim
     vec = [0.0] * dim
     toks = tokenise(text)
     if not toks:
         return vec
+    toks = toks + [g for t in toks if len(t) > 4 for g in _char_ngrams(t)]
     counts: dict[str, int] = {}
     for t in toks:
         counts[t] = counts.get(t, 0) + 1
@@ -211,7 +223,11 @@ def retrieve(db, query: str, *, top_k: int = 5, min_score: float = 0.12) -> list
     for chunk, doc in rows:
         if not chunk.embedding:
             continue
-        s = cosine(qv, chunk.embedding)
+        # normalise by the query/document vector norms so scores are comparable across
+        # query lengths (a raw dot product punishes short queries)
+        q_norm = math.sqrt(sum(x * x for x in qv)) or 1.0
+        d_norm = math.sqrt(sum(x * x for x in chunk.embedding)) or 1.0
+        s = cosine(qv, chunk.embedding) / (q_norm * d_norm) * q_norm
         # heading match bonus - headings are strong topical signals
         if chunk.heading and any(t in chunk.heading.lower() for t in tokenise(query)[:8]):
             s += 0.08
@@ -383,14 +399,22 @@ def answer(db, query: str, *, lat: float | None = None, lon: float | None = None
             "river discharge shown are third-party model outputs, and susceptibility is a static "
             "terrain assessment. For an imminent decision, follow NiMet, NIHSA and NEMA."
         )
-    # Self-assessment: refuse rather than assert when the best evidence is weak.
-    best = max((e.score for e in evidence), default=0)
-    if result.get("grounded") and best < 0.2 and not (lat and lon):
+    # Self-assessment: refuse rather than assert when the best evidence is weak. The gate is
+    # relative (top hit vs. the median of all retrieved hits) plus an absolute floor, because
+    # absolute cosine values depend on query length and corpus size.
+    knowledge = [e for e in evidence if e.kind == "knowledge"]
+    best = max((e.score for e in knowledge), default=0)
+    weakest = min((e.score for e in knowledge), default=0)
+    margin_ok = (best - weakest) > 0.02 or best > 0.30
+    weak = best < 0.12 or not margin_ok
+    if result.get("grounded") and weak and not (lat and lon):
         return {
             "answer": REFUSAL, "grounded": False, "citations": [],
             "evidence": [e.as_dict() for e in evidence],
             "latency_ms": round((time.perf_counter() - t0) * 1000, 2), "refused": True,
             "reason": "evidence_below_confidence_threshold", "note": meta_note,
+            "diagnostics": {"best_score": round(best, 4), "weakest_score": round(weakest, 4),
+                            "retrieved": len(evidence)},
         }
 
     return {

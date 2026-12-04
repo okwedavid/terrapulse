@@ -35,8 +35,24 @@ from app.ml.unet import TORCH_AVAILABLE, UNet, DiceBCELoss, binary_metrics  # no
 AOIS = {
     "train_a": (6.60, 4.50, 7.20, 5.00),   # eastern delta interior
     "train_b": (5.40, 5.20, 6.00, 5.70),   # western delta around Warri
-    "holdout": (6.75, 4.40, 7.05, 4.70),   # southern delta / coastal fringe - disjoint
+    # The original holdout (6.75,4.40,7.05,4.70) OVERLAPPED train_a. A unit test caught
+    # this and invalidated that evaluation; the holdout now sits directly north of train_a
+    # and is verified disjoint and fully covered by 7 scenes.
+    "holdout": (6.60, 5.00, 7.20, 5.50),   # eastern delta, north of train_a - disjoint
 }
+
+
+def _overlap(a: tuple, b: tuple) -> bool:
+    return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+def assert_disjoint() -> None:
+    """Fail fast if the spatial holdout ever overlaps a training AOI."""
+    for train in ("train_a", "train_b"):
+        if _overlap(AOIS[train], AOIS["holdout"]):
+            raise RuntimeError(
+                f"spatial holdout {AOIS['holdout']} overlaps {train} {AOIS[train]}; "
+                "the held-out evaluation would be invalid")
 WINDOW = ("2024-09-01", "2024-10-31")
 
 
@@ -81,6 +97,7 @@ def main(argv=None) -> int:
     np.random.seed(args.seed)
     torch.set_num_threads(args.threads)
 
+    assert_disjoint()
     t0 = time.time()
     print("acquiring Sentinel-1 RTC patches (labels = calibrated -7.5 dB threshold):")
     data = {}

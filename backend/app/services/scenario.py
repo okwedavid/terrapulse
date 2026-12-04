@@ -61,6 +61,20 @@ class ScenarioParams:
     antecedent_saturation: float        # 0 = dry, 1 = saturated
     drainage_capacity_mm_h: float = 15.0
 
+    def __post_init__(self) -> None:
+        # Validate at construction: a negative rainfall rate previously flowed straight
+        # through the water balance and produced meaningless negative ponding depths.
+        if self.rainfall_intensity_mm_h < 0:
+            raise ValueError("rainfall_intensity_mm_h must be >= 0")
+        if self.rainfall_intensity_mm_h > 400:
+            raise ValueError("rainfall_intensity_mm_h above 400 mm/h is outside the model's domain")
+        if self.duration_h <= 0:
+            raise ValueError("duration_h must be > 0")
+        if not 0.0 <= self.antecedent_saturation <= 1.0:
+            raise ValueError("antecedent_saturation must be within [0, 1]")
+        if self.drainage_capacity_mm_h <= 0:
+            raise ValueError("drainage_capacity_mm_h must be > 0")
+
     @property
     def total_rainfall_mm(self) -> float:
         return self.rainfall_intensity_mm_h * self.duration_h
