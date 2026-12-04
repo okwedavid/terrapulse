@@ -54,6 +54,7 @@ def test_region_aois_do_not_overlap():
 
 
 def test_sampling_splits_are_disjoint_by_geometry():
+    pytest.importorskip("torch", reason="training CLI needs the [ml] extra")
     from app.ml.susceptibility import REGIONS
     from ml.train_segmentation import AOIS
 

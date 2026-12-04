@@ -1,0 +1,31 @@
+# Production runtime only.
+#
+# The full pyproject set pulls torch, geopandas/pyogrio, boto3, redis and mlflow, which are
+# used exclusively by the offline training CLIs and optional adapters. Free-tier builds are
+# slow and memory-capped, so the deployable surface is pinned to what app/ actually imports.
+# Training dependencies stay in pyproject's [ml]/[dev] extras.
+# FastAPI 0.165.x calls opentelemetry's _logs.get_logger() with four arguments; that
+# signature was removed in opentelemetry-api 1.46, which made every request fail with a
+# TypeError in a clean install. Pin below it until FastAPI catches up.
+opentelemetry-api<1.46
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic[email]>=2.6
+pydantic-settings>=2.2
+SQLAlchemy>=2.0
+alembic>=1.13
+psycopg[binary]>=3.1
+PyJWT[crypto]>=2.8
+passlib[bcrypt]>=1.7.4
+bcrypt==4.0.1
+python-multipart>=0.0.9
+httpx>=0.27
+numpy>=2.0
+scipy>=1.11
+pandas>=2.2
+scikit-learn~=1.9   # verified to unpickle the shipped model
+xgboost>=2.0
+rasterio>=1.3
+shapely>=2.0
+geoalchemy2>=0.14
+reportlab>=4.1

@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "TerraPulse environmental intelligence API"
 requires-python = ">=3.11"
 dependencies = [
+  "opentelemetry-api<1.46",
   "fastapi>=0.110",
   "uvicorn[standard]>=0.27",
   "pydantic[email]>=2.6",
@@ -11,7 +12,7 @@ dependencies = [
   "SQLAlchemy>=2.0",
   "alembic>=1.13",
   "psycopg[binary]>=3.1",
-  "python-jose[cryptography]>=3.3",
+  "PyJWT[crypto]>=2.8",
   "passlib[bcrypt]>=1.7.4",
   "bcrypt==4.0.1",
   "python-multipart>=0.0.9",
