@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --forest: #102a27;
+  --jade: #20b89a;
+  --amber: #e6b84a;
+  --coral: #e66b4e;
+  --offwhite: #f5f3ea;
+  --charcoal: #18211f;
+  --grid-line: rgba(16, 42, 39, 0.06);
+}
+
+* { -webkit-font-smoothing: antialiased; }
+
+html, body { height: 100%; }
+
+body {
+  background-color: var(--offwhite);
+  color: var(--charcoal);
+  font-feature-settings: "cv02", "cv03", "cv04", "ss01";
+}
+
+/* Topographic contour texture, drawn in CSS so it works with no network and no images. */
+.contour-field {
+  background-image:
+    repeating-radial-gradient(circle at 22% 28%, rgba(32, 184, 154, 0.14) 0 1px, transparent 1px 26px),
+    repeating-radial-gradient(circle at 78% 62%, rgba(230, 184, 74, 0.10) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(115deg, rgba(16, 42, 39, 0.035) 0 1px, transparent 1px 18px);
+}
+
+.grid-field {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.glass {
+  background: rgba(245, 243, 234, 0.82);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.dark-panel {
+  background:
+    radial-gradient(1200px 500px at 12% -10%, rgba(32, 184, 154, 0.20), transparent 60%),
+    radial-gradient(900px 400px at 92% 8%, rgba(230, 184, 74, 0.12), transparent 55%),
+    var(--forest);
+}
+
+.text-balance { text-wrap: balance; }
+
+/* Focus ring that is visible on both light and dark surfaces */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--jade);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* MapLibre control theming to match the brand */
+.maplibregl-ctrl-group {
+  border-radius: 10px !important;
+  box-shadow: 0 2px 10px rgba(16, 42, 39, 0.16) !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl button { background-color: #fff !important; }
+.maplibregl-popup-content {
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  font-family: var(--font-sans, system-ui);
+  box-shadow: 0 12px 34px -12px rgba(16, 42, 39, 0.4) !important;
+}
+.maplibregl-ctrl-attrib { font-size: 10px !important; }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 42, 39, 0.18);
+  border-radius: 999px;
+  border: 3px solid var(--offwhite);
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(16, 42, 39, 0.3); }

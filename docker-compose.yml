@@ -1,0 +1,57 @@
+# Full stack: Postgres/PostGIS + API + web.
+# `docker compose up --build` then open http://localhost:3000
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: terrapulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-terrapulse_dev_pw}
+      POSTGRES_DB: terrapulse
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U terrapulse -d terrapulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TERP_ENV: production
+      TERP_DATABASE_URL: postgresql+psycopg://terrapulse:${POSTGRES_PASSWORD:-terrapulse_dev_pw}@db:5432/terrapulse
+      TERP_JWT_SECRET: ${TERP_JWT_SECRET:?set TERP_JWT_SECRET to a long random string}
+      TERP_CORS_ORIGINS: http://localhost:3000
+      TERP_DATA_MODE: auto
+      TERP_ALLOW_NETWORK: "1"
+      MPLCONFIGDIR: /tmp/mpl
+    volumes:
+      - ./artifacts:/app/artifacts:ro
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "python -m alembic upgrade head &&
+             python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        TFRONT_API_INTERNAL_URL: http://api:8000
+    depends_on:
+      - api
+    environment:
+      TFRONT_API_INTERNAL_URL: http://api:8000
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

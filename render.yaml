@@ -1,0 +1,48 @@
+# Render blueprint. Two web services + a managed Postgres.
+# The API runs migrations on boot; the web service proxies /api to it server-side.
+services:
+  - type: web
+    name: terrapulse-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install .
+    startCommand: python -m alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: TERP_ENV
+        value: production
+      - key: TERP_DATABASE_URL
+        fromDatabase:
+          name: terrapulse-db
+          property: connectionString
+      - key: TERP_JWT_SECRET
+        generateValue: true
+      - key: TERP_ALLOW_NETWORK
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: MPLCONFIGDIR
+        value: /tmp/mpl
+
+  - type: web
+    name: terrapulse-web
+    runtime: node
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: TFRONT_API_INTERNAL_URL
+        fromService:
+          type: web
+          name: terrapulse-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NODE_VERSION
+        value: "20.18.0"
+
+databases:
+  - name: terrapulse-db
+    plan: free
+    databaseName: terrapulse
+    user: terrapulse

@@ -159,9 +159,29 @@ class Retrieved:
             "chunk_id": self.chunk_id, "document": self.document_slug,
             "title": self.document_title, "publisher": self.publisher,
             "heading": self.heading, "score": round(self.score, 4),
-            "kind": self.kind, "excerpt": self.content[:400],
+            "kind": self.kind, "excerpt": _clean_excerpt(self.content),
             **({"metadata": self.metadata} if self.metadata else {}),
         }
+
+
+def _clean_excerpt(text: str, limit: int = 320) -> str:
+    """Strip markdown table rows/separators from a raw chunk before exposing it.
+
+    Chunks are stored verbatim (they contain tables), but a table row rendered as an
+    "excerpt" reads as broken text in the UI and previously leaked into answers.
+    """
+    keep: list[str] = []
+    for line in text.splitlines():
+        t = line.strip()
+        if not t or t.startswith("|") or set(t) <= set("-|: "):
+            continue
+        if t.startswith("#"):
+            t = t.lstrip("# ").strip()
+            if not t:
+                continue
+        keep.append(t)
+    joined = " ".join(keep)
+    return (joined[:limit].rsplit(" ", 1)[0] + "…") if len(joined) > limit else joined
 
 
 def ingest_documents(db, knowledge_dir: Path | None = None) -> dict:
