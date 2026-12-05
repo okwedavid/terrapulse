@@ -79,7 +79,11 @@ class DataSource(Base, TimestampMixin):
     category: Mapped[str] = mapped_column(String(48))                    # elevation|landcover|rainfall|soil|labels|imagery
     licence: Mapped[str] = mapped_column(String(200))
     attribution: Mapped[str] = mapped_column(Text)
-    commercial_use: Mapped[str] = mapped_column(String(160))
+    # Text, not String(160): these fields carry licence terms and attribution strings that
+    # legitimately run long, and truncating them would silently drop restrictions such as
+    # "free tier is non-commercial only". SQLite accepts overlong values silently, so the
+    # original widths only failed on PostgreSQL.
+    commercial_use: Mapped[str] = mapped_column(Text)
     spatial_resolution: Mapped[str | None] = mapped_column(String(80))
     temporal_resolution: Mapped[str | None] = mapped_column(String(80))
     latency: Mapped[str | None] = mapped_column(String(120))

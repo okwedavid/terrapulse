@@ -36,7 +36,42 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _patch_geoalchemy2_for_alembic() -> None:
+    """Make GeoAlchemy2's table events safe under Alembic.
+
+    Alembic compiles ``CreateTable`` and executes it directly rather than calling
+    ``table.create()``. That means GeoAlchemy2's ``before_create`` listener never fires, but
+    Alembic *does* dispatch ``after_create`` explicitly. GeoAlchemy2's PostgreSQL handler then
+    does ``table.info.pop("_saved_columns")`` — a key that only ``before_create`` would have
+    set — and the whole migration dies with ``KeyError: '_saved_columns'``.
+
+    SQLite hides this because its handler is a no-op, which is why the suite never caught it.
+
+    Seeding the two keys the handler expects restores the invariant: the column list was never
+    stripped, so the compiled CREATE TABLE already contains the geometry columns, and because
+    our Geometry columns are unmanaged (use_typmod is not False) the handler correctly skips
+    AddGeometryColumn rather than adding them twice.
+    """
+    try:
+        import geoalchemy2.admin.dialects.postgresql as pg
+    except Exception:  # pragma: no cover - geoalchemy2 is optional for SQLite-only setups
+        return
+
+    original = pg.after_create
+    if getattr(original, "_terrapulse_patched", False):
+        return
+
+    def after_create(table, bind, **kw):  # type: ignore[no-untyped-def]
+        table.info.setdefault("_saved_columns", table.columns)
+        table.info.setdefault("_after_create_indexes", [])
+        return original(table, bind, **kw)
+
+    after_create._terrapulse_patched = True  # type: ignore[attr-defined]
+    pg.after_create = after_create
+
+
 def run_migrations_online() -> None:
+    _patch_geoalchemy2_for_alembic()
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",

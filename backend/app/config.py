@@ -42,8 +42,11 @@ class Settings(BaseSettings):
     require_email_verification: bool = False
 
     # --- web ---
-    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
-    allowed_hosts: list[str] = ["*"]
+    # Declared as str (not list[str]) on purpose: pydantic-settings tries json.loads() on
+    # complex-typed fields before any validator runs, so a plain "a,b" value raised
+    # SettingsError at import time — the app could not start at all. Parsed in _split_csv.
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    allowed_hosts: str = "*"
     rate_limit_per_minute: int = 120
     auth_rate_limit_per_minute: int = 10
     max_upload_mb: int = 8
@@ -81,9 +84,30 @@ class Settings(BaseSettings):
     @field_validator("cors_origins", "allowed_hosts", mode="before")
     @classmethod
     def _split_csv(cls, v):
+        """Accept either JSON (["a","b"]) or a plain comma-separated list (a,b)."""
+        if isinstance(v, list | tuple):
+            return ",".join(str(x) for x in v)
         if isinstance(v, str):
-            return [s.strip() for s in v.split(",") if s.strip()]
+            text = v.strip()
+            if text.startswith("["):
+                try:
+                    import json
+
+                    parsed = json.loads(text)
+                    if isinstance(parsed, list):
+                        return ",".join(str(x) for x in parsed)
+                except json.JSONDecodeError:
+                    pass
+            return ",".join(s.strip() for s in text.split(",") if s.strip())
         return v
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [s for s in self.cors_origins.split(",") if s]
+
+    @property
+    def allowed_host_list(self) -> list[str]:
+        return [s for s in self.allowed_hosts.split(",") if s]
 
     @property
     def repo_root(self):
@@ -116,9 +140,9 @@ class Settings(BaseSettings):
                 problems.append("TERP_JWT_SECRET is the insecure development default")
             if len(self.jwt_secret) < 32:
                 problems.append("TERP_JWT_SECRET must be >= 32 characters")
-            if "*" in self.allowed_hosts:
+            if "*" in self.allowed_host_list:
                 problems.append("TERP_ALLOWED_HOSTS must not be '*' in production")
-            if any("localhost" in o for o in self.cors_origins):
+            if any("localhost" in o for o in self.cors_origin_list):
                 problems.append("TERP_CORS_ORIGINS still contains localhost")
         return problems
 

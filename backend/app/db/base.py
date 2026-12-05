@@ -24,10 +24,21 @@ NAMING_CONVENTION = {
 
 
 class Geometry(TypeDecorator):
-    """GeoJSON-backed geometry that becomes real PostGIS geometry on PostgreSQL."""
+    """GeoJSON-backed geometry that becomes real PostGIS geometry on PostgreSQL.
+
+    The GeoAlchemy2 DDL event helpers read ``spatial_index`` and ``use_typmod`` off whatever
+    type ``load_dialect_impl`` returns, including when no dialect is available. These
+    attributes therefore mirror what the real PostGIS type would report, so introspection is
+    safe in every path (plain Table.create, Alembic op.create_table, and SQLite).
+    """
 
     impl = TEXT
     cache_ok = True
+    # Mirrored PostGIS type attributes consulted during DDL introspection.
+    spatial_index = True
+    use_typmod = True
+    srid = 4326
+    geometry_type = "GEOMETRY"
 
     def __init__(self, geometry_type: str = "GEOMETRY", srid: int = 4326):
         super().__init__()
@@ -35,10 +46,16 @@ class Geometry(TypeDecorator):
         self.srid = srid
 
     def load_dialect_impl(self, dialect):
-        if dialect.name == "postgresql":
+        # GeoAlchemy2's DDL event helpers inspect column types with dialect=None when they run
+        # outside a normal Table.create() (as happens under Alembic). Falling back to the
+        # portable representation keeps that introspection safe instead of raising
+        # AttributeError: 'NoneType' object has no attribute 'name'.
+        if dialect is not None and dialect.name == "postgresql":
             from geoalchemy2.types import Geometry as PgGeometry  # optional at import time
 
             return dialect.type_descriptor(PgGeometry(geometry_type=self.geometry_type, srid=self.srid))
+        if dialect is None:
+            return TEXT()
         return dialect.type_descriptor(TEXT())
 
     def process_bind_param(self, value: Any, dialect):
