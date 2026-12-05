@@ -49,10 +49,14 @@ export function LocationSearch({
   onPick,
   placeholder = "Search a town, street or landmark…",
   autoFocus = false,
+  variant = "light",
 }: {
   onPick: (place: PickedPlace) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  /** "dark" is for the hero, which sits on the planet backdrop. The dropdown stays light in
+   *  both cases: results are easier to scan on a light surface. */
+  variant?: "light" | "dark";
 }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<GeocodeResult[]>([]);
@@ -164,7 +168,9 @@ export function LocationSearch({
     <div ref={boxRef} className="relative">
       <div className="relative">
         <svg
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-forest/35"
+          className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${
+            variant === "dark" ? "text-offwhite/40" : "text-forest/35"
+          }`}
           width="17"
           height="17"
           viewBox="0 0 20 20"
@@ -191,7 +197,11 @@ export function LocationSearch({
           aria-autocomplete="list"
           autoComplete="off"
           spellCheck={false}
-          className="w-full rounded-xl border border-forest/15 bg-white py-3 pl-10 pr-10 text-sm text-charcoal shadow-sm placeholder:text-forest/35 focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/25"
+          className={
+            variant === "dark"
+              ? "w-full rounded-xl border border-white/15 bg-white/[0.07] py-3 pl-10 pr-10 text-sm text-offwhite shadow-inner placeholder:text-offwhite/40 focus:border-jade-400 focus:bg-white/[0.10] focus:outline-none focus:ring-2 focus:ring-jade/30"
+              : "w-full rounded-xl border border-forest/15 bg-white py-3 pl-10 pr-10 text-sm text-charcoal shadow-sm placeholder:text-forest/35 focus:border-jade focus:outline-none focus:ring-2 focus:ring-jade/25"
+          }
         />
         {busy && (
           <span

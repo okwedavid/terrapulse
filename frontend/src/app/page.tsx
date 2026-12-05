@@ -7,8 +7,8 @@ import { api, Assessment, SavedLocation } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { CoordinateEntry, LocationSearch, PickedPlace } from "@/components/LocationSearch";
 import { AssessmentView } from "@/components/AssessmentView";
-import { Card, ErrorState, Spinner } from "@/components/ui";
 import { HeroBackdrop } from "@/components/HeroBackdrop";
+import { Card, ErrorState, Spinner } from "@/components/ui";
 
 const NIGERIAN_CITIES = [
   { name: "Port Harcourt", lat: 4.777, lon: 6.998 },
@@ -90,44 +90,65 @@ function HomeInner() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden border-b border-forest/10 bg-forest-900">
+      {/* Hero. The backdrop is a looping planet-limb render (see scripts/brand/make_planet_hero.py);
+          the copy column sits on its dark left side, the lit horizon stays clear on the right. */}
+      <section className="relative isolate overflow-hidden border-b border-forest/20 bg-[#061416]">
         <HeroBackdrop />
-        <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-14 sm:px-6 sm:pb-20 sm:pt-20">
+        <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-20">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-2 rounded-full bg-offwhite/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-jade-400 ring-1 ring-offwhite/15">
-              <span className="h-1.5 w-1.5 rounded-full bg-jade" aria-hidden />
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-jade-400 ring-1 ring-white/15 backdrop-blur-sm">
+              <span className="relative flex h-1.5 w-1.5" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade opacity-70" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-jade" />
+              </span>
               Earth observation · Nigeria
             </p>
-            <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-offwhite text-balance sm:text-6xl">
+            <h1 className="mt-6 font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-offwhite text-balance sm:text-[3.5rem] lg:text-[3.9rem]">
               Know the ground
               <br />
-              <span className="text-jade">before</span> the water arrives.
+              <span className="bg-gradient-to-r from-jade-200 via-jade-300 to-amber-400 bg-clip-text text-transparent">
+                before
+              </span>{" "}
+              the water arrives.
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-offwhite/65 sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-offwhite/70 sm:text-lg">
               TerraPulse reads open satellite data to show how flood-prone your land is, what
               current conditions look like, and how an extreme storm would behave there — then tells
               you what it cannot know.
             </p>
+
+            {/* Stat strip, echoing the gradient accent row in the brand boards. */}
+            <dl className="mt-7 grid max-w-md grid-cols-3 gap-x-4 gap-y-3 text-offwhite/80 sm:flex sm:max-w-none sm:flex-wrap sm:gap-x-8">
+              {[
+                ["63,997", "places searchable"],
+                ["6", "open data sources, attributed"],
+                ["4", "claim types, never blended"],
+              ].map(([v, k]) => (
+                <div key={k} className="min-w-0 sm:min-w-[7rem]">
+                  <dt className="font-display text-xl font-semibold tracking-tight text-jade-300 sm:text-2xl">{v}</dt>
+                  <dd className="mt-0.5 text-[10px] uppercase leading-snug tracking-[0.10em] text-offwhite/45 sm:text-[11px] sm:tracking-[0.12em]">{k}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
-          {/* Search card */}
+          {/* Search card: frosted glass so the horizon reads through it. */}
           <div className="relative mt-9 max-w-2xl">
-            <Card className="p-4 shadow-lift sm:p-5">
-              <label htmlFor="hero-search" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-forest/45">
+            <div className="rounded-2xl border border-white/12 bg-[#08181a]/70 p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-5">
+              <label htmlFor="hero-search" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-jade-300/80">
                 Assess a place
               </label>
               <div className="mt-2">
-                <LocationSearch onPick={assess} autoFocus />
+                <LocationSearch onPick={assess} autoFocus variant="dark" />
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] text-forest/40">Try:</span>
+                <span className="text-[11px] text-offwhite/40">Try:</span>
                 {NIGERIAN_CITIES.map((c) => (
                   <button
                     key={c.name}
                     onClick={() => assess({ latitude: c.lat, longitude: c.lon, label: c.name })}
-                    className="rounded-md bg-forest/5 px-2 py-1 text-[11px] font-medium text-forest/65 transition-colors hover:bg-jade/12 hover:text-jade-600"
+                    className="rounded-md bg-white/[0.06] px-2 py-1 text-[11px] font-medium text-offwhite/70 ring-1 ring-inset ring-white/10 transition-colors hover:bg-jade/20 hover:text-jade-200"
                   >
                     {c.name}
                   </button>
@@ -136,7 +157,7 @@ function HomeInner() {
 
               <button
                 onClick={() => setShowCoords((v) => !v)}
-                className="mt-2.5 text-[11px] font-medium text-forest/45 underline-offset-2 hover:text-forest hover:underline"
+                className="mt-2.5 text-[11px] font-medium text-offwhite/45 underline-offset-2 hover:text-offwhite hover:underline"
               >
                 {showCoords ? "Hide coordinates" : "Enter coordinates instead"}
               </button>
@@ -145,7 +166,7 @@ function HomeInner() {
                   <CoordinateEntry onPick={assess} />
                 </div>
               )}
-            </Card>
+            </div>
           </div>
         </div>
       </section>

@@ -6,7 +6,7 @@ const config: Config = {
     extend: {
       colors: {
         forest: { DEFAULT: "#102A27", 50: "#EAF1F0", 700: "#1A3B37", 900: "#0A1C1A" },
-        jade: { DEFAULT: "#20B89A", 400: "#3ED3B4", 600: "#189A81" },
+        jade: { DEFAULT: "#20B89A", 200: "#9CECDA", 300: "#6FE0C8", 400: "#3ED3B4", 600: "#189A81" },
         amber: { DEFAULT: "#E6B84A", 400: "#F0C86A", 600: "#C99A2E" },
         coral: { DEFAULT: "#E66B4E", 400: "#F08063", 600: "#C4523A" },
         offwhite: "#F5F3EA",
