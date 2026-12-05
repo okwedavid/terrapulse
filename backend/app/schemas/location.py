@@ -46,3 +46,10 @@ class GeocodeResult(BaseModel):
     category: str | None
     in_nigeria: bool
     source: str
+    # Optional enrichment supplied by the local gazetteer; absent for Nominatim results, so
+    # existing clients that only read the fields above keep working untouched.
+    state: str | None = None
+    population: int | None = None
+    elevation_m: int | None = None
+    distance_km: float | None = None
+    score: float | None = None

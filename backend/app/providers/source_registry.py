@@ -181,6 +181,26 @@ _add(DataSourceSpec(
 ))
 
 _add(DataSourceSpec(
+    id="geonames_ng",
+    name="GeoNames Nigeria gazetteer (local search index)",
+    provider="GeoNames (University of Heidelberg / unicode.org community)",
+    category="geocoding",
+    licence="CC BY 4.0",
+    attribution="Place data © GeoNames contributors, licensed CC BY 4.0 (https://www.geonames.org/)",
+    commercial_use="Permitted with attribution under CC BY 4.0.",
+    spatial_resolution="Settlement / ward / LGA centroid",
+    temporal_resolution="Per GeoNames dump",
+    docs_url="https://www.geonames.org/export/",
+    access_mechanism="Bundled offline extract (backend/data/gazetteer/nigeria-gazetteer.json.gz), no runtime calls",
+    data_format="JSON (gzip)",
+    limitations=(
+        "63,997 Nigerian places built from the NG dump: names are authoritative but coordinates are "
+        "centroids and some hamlets lack population. Street addresses are not covered - those fall "
+        "through to Nominatim."
+    ),
+))
+
+_add(DataSourceSpec(
     id="sentinel1_grd",
     name="Sentinel-1 GRD (C-band SAR)",
     provider="ESA Copernicus / AWS Open Data (Element 84 earth-search)",

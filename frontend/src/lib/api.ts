@@ -124,6 +124,12 @@ export type GeocodeResult = {
   category: string | null;
   in_nigeria: boolean;
   source: string;
+  /** Extra detail the offline gazetteer supplies; absent on remote geocoder results. */
+  state?: string | null;
+  population?: number | null;
+  elevation_m?: number | null;
+  distance_km?: number | null;
+  score?: number | null;
 };
 
 export type SavedLocation = {

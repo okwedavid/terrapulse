@@ -2,6 +2,7 @@
   <title>TerraPulse</title>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<<<<<<< HEAD
       <stop offset="0%" stop-color="#173F3A"/><stop offset="100%" stop-color="#0A1C1A"/>
     </linearGradient>
     <linearGradient id="ridge" x1="0" y1="0" x2="1" y2="1">
@@ -18,4 +19,35 @@
   </g>
   <path d="M9 25 L19 20 L27 23 L36 19 L45 22 L55 20" fill="none" stroke="url(#ridge)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M9 45 H20 L25 36 L31 52 L37 41 L41 45 H55" fill="none" stroke="url(#pulse)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+=======
+      <stop offset="0%" stop-color="#173F3A"/>
+      <stop offset="100%" stop-color="#0A1C1A"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3ED3B4"/>
+      <stop offset="100%" stop-color="#20B89A"/>
+    </linearGradient>
+    <linearGradient id="pulse" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E6B84A"/>
+      <stop offset="100%" stop-color="#F0C86A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- rounded plate -->
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+
+  <!-- topographic contours -->
+  <g fill="none" stroke="#20B89A" stroke-linecap="round">
+    <ellipse cx="32" cy="33" rx="20" ry="16" stroke-opacity="0.28" stroke-width="1.5" transform="rotate(-18 32 33)"/>
+    <ellipse cx="32" cy="33" rx="12.5" ry="9.5" stroke-opacity="0.45" stroke-width="1.5" transform="rotate(-18 32 33)"/>
+    <ellipse cx="32" cy="33" rx="5.5" ry="4" stroke-opacity="0.7" stroke-width="1.5" transform="rotate(-18 32 33)"/>
+  </g>
+
+  <!-- horizon ridge -->
+  <path d="M4 40 L16 30 L24 35 L34 25 L44 33 L60 24" fill="none" stroke="url(#ridge)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- pulse trace: the diagnostic marker, reads at 16px -->
+  <path d="M8 47 H21 L25.5 38.5 L31 55 L36 43 L39.5 47 H56"
+        fill="none" stroke="url(#pulse)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+>>>>>>> e630d47 (Search every Nigerian place locally)
 </svg>

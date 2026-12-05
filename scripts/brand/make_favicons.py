@@ -1,13 +1,11 @@
 """Rasterise the TerraPulse mark into favicon.ico / PNG / apple-touch assets.
 
 Drawn programmatically rather than converted from SVG so detail is *removed* as the canvas
-shrinks: a downscaled detailed mark turns to mush at 16px.
-
-    16px  -> the pulse trace alone, thickened and enlarged
+shrinks. A downscaled detailed mark turns to mush at 16px, so:
+    16px  -> the pulse trace alone, thickened
     32px  -> pulse + horizon ridge
     >=48  -> adds topographic contours
-
-Everything is composed inside a safe area (>=14% inset) so nothing is clipped by the plate.
+Everything is composed inside a safe area (>=12% inset) so nothing is clipped by the plate.
 """
 from __future__ import annotations
 
@@ -26,6 +24,7 @@ AMBER = (235, 190, 80)
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "frontend" / "public"
 
+# Fraction of the canvas kept clear on every side.
 SAFE = 0.14
 
 
@@ -61,10 +60,13 @@ def draw_mark(size: int) -> Image.Image:
     s = size * ss
     img = _plate(size, ss)
     d = ImageDraw.Draw(img)
-    lo, hi = SAFE, 1 - SAFE
+
+    lo, hi = SAFE, 1 - SAFE          # safe-area band
 
     # Layout is banded so the two strokes never collide:
-    #   contours y~0.44 (background) | ridge y~0.30-0.40 (upper) | pulse y 0.56-0.81 (lower)
+    #   contours  y ~0.45 (background)
+    #   ridge     y ~0.33-0.43 (upper)
+    #   pulse     baseline y 0.70, spike to 0.54, dip to 0.82 (lower)
     if size >= 48:
         for rx, ry, alpha in ((0.285, 0.225, 62), (0.185, 0.142, 92)):
             _rot_ellipse(d, s * 0.5, s * 0.44, s * rx, s * ry, -20, JADE + (alpha,),
@@ -75,6 +77,8 @@ def draw_mark(size: int) -> Image.Image:
         _curve(d, [(x * s, y * s) for x, y in ridge], s, JADE_LIGHT + (255,), 0.038, 2)
 
     if size <= 16:
+        # Pulse only. At 16px anything else turns into noise, so the trace is enlarged and
+        # centred to read as a heartbeat rather than a scribble.
         pulse = [(lo, 0.60), (0.285, 0.60), (0.395, 0.455), (0.505, 0.775),
                  (0.605, 0.555), (0.675, 0.60), (hi, 0.60)]
         _curve(d, [(x * s, y * s) for x, y in pulse], s, AMBER + (255,), 0.105, 3)
@@ -88,6 +92,7 @@ def draw_mark(size: int) -> Image.Image:
 
 def main() -> int:
     WEB.mkdir(parents=True, exist_ok=True)
+    # Multi-resolution .ico: each size drawn at its own detail tier, not downscaled from one.
     ico_sizes = [16, 32, 48, 64]
     frames = [draw_mark(n) for n in ico_sizes]
     frames[-1].save(WEB / "favicon.ico", format="ICO",
@@ -95,7 +100,7 @@ def main() -> int:
     for n in (16, 32, 48, 64, 192, 512):
         draw_mark(n).save(WEB / f"icon-{n}.png", format="PNG")
     draw_mark(180).convert("RGB").save(WEB / "apple-touch-icon.png", format="PNG")
-    print("wrote favicon.ico, icon-{16,32,48,64,192,512}.png, apple-touch-icon.png")
+    print("wrote favicons and PNG icons")
     return 0
 
 
