@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { CoordinateEntry, LocationSearch, PickedPlace } from "@/components/LocationSearch";
 import { AssessmentView } from "@/components/AssessmentView";
 import { Card, ErrorState, Spinner } from "@/components/ui";
+import { HeroBackdrop } from "@/components/HeroBackdrop";
 
 const NIGERIAN_CITIES = [
   { name: "Port Harcourt", lat: 4.777, lon: 6.998 },
@@ -90,8 +91,8 @@ function HomeInner() {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden border-b border-forest/10 dark-panel">
-        <div className="pointer-events-none absolute inset-0 contour-field opacity-40" />
+      <section className="relative isolate overflow-hidden border-b border-forest/10 bg-forest-900">
+        <HeroBackdrop />
         <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-14 sm:px-6 sm:pb-20 sm:pt-20">
           <div className="max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full bg-offwhite/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-jade-400 ring-1 ring-offwhite/15">

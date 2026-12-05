@@ -27,3 +27,4 @@ out/
 
 # Runtime uploads
 backend/data/uploads/
+frontend/tsconfig.tsbuildinfo
