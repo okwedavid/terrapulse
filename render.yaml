@@ -7,7 +7,16 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install --upgrade pip && pip install -r requirements-render.txt
-    startCommand: python -m alembic upgrade head && python -m ml.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Seeding and knowledge ingestion are idempotent and run on every boot, so a fresh
+    # database (or a redeploy after data loss) always comes up with demo accounts and a
+    # TerraGuide corpus. Without the ingest step the assistant correctly refuses every
+    # question, which looks like a bug rather than the empty corpus it actually is.
+    startCommand: >-
+      python -m alembic upgrade head &&
+      python -m ml.seed &&
+      python -m ml.ingest --knowledge &&
+      python -m ml.ingest --sources &&
+      uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/v1/health
     envVars:
       - key: TERP_ENV
