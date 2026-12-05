@@ -47,12 +47,21 @@ def run_migrations_online() -> None:
         if is_pg:
             from sqlalchemy import text
 
-            try:
-                connection.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
-                connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-                connection.commit()
-            except Exception as exc:  # pragma: no cover
-                print(f"[alembic] extension setup warning: {exc}")
+            # A failed CREATE EXTENSION aborts the transaction, which would then make every
+            # following statement fail. Each extension is therefore attempted in its own
+            # transaction, and a failure is reported rather than swallowed. `vector` is
+            # optional (only used for pgvector-backed retrieval); PostGIS is not, because the
+            # schema declares real geometry columns.
+            for ext in ("postgis", "vector"):
+                try:
+                    with connection.begin_nested():
+                        connection.execute(text(f"CREATE EXTENSION IF NOT EXISTS {ext}"))
+                    print(f"[alembic] extension {ext}: ok")
+                except Exception as exc:  # pragma: no cover
+                    print(f"[alembic] extension {ext} unavailable: {str(exc).splitlines()[0][:160]}")
+                    if ext == "postgis":
+                        raise
+            connection.commit()
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
