@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { CoordinateEntry, LocationSearch, PickedPlace } from "@/components/LocationSearch";
 import { AssessmentView } from "@/components/AssessmentView";
 import { HeroBackdrop } from "@/components/HeroBackdrop";
+import { HeroPanels } from "@/components/HeroPanels";
 import { Card, ErrorState, Spinner } from "@/components/ui";
 
 const NIGERIAN_CITIES = [
@@ -94,8 +95,9 @@ function HomeInner() {
           the copy column sits on its dark left side, the lit horizon stays clear on the right. */}
       <section className="relative isolate overflow-hidden border-b border-forest/20 bg-[#061416]">
         <HeroBackdrop />
+        <HeroPanels />
         <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-20">
-          <div className="max-w-3xl">
+          <div className="max-w-3xl xl:max-w-[42rem]">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-jade-400 ring-1 ring-white/15 backdrop-blur-sm">
               <span className="relative flex h-1.5 w-1.5" aria-hidden>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade opacity-70" />
@@ -111,7 +113,7 @@ function HomeInner() {
               </span>{" "}
               the water arrives.
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-offwhite/70 sm:text-lg">
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-offwhite/70 sm:text-lg xl:max-w-xl">
               TerraPulse reads open satellite data to show how flood-prone your land is, what
               current conditions look like, and how an extreme storm would behave there — then tells
               you what it cannot know.
@@ -133,7 +135,7 @@ function HomeInner() {
           </div>
 
           {/* Search card: frosted glass so the horizon reads through it. */}
-          <div className="relative mt-9 max-w-2xl">
+          <div className="relative mt-9 max-w-2xl xl:max-w-xl">
             <div className="rounded-2xl border border-white/12 bg-[#08181a]/70 p-4 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-5">
               <label htmlFor="hero-search" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-jade-300/80">
                 Assess a place

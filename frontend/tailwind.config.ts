@@ -27,6 +27,10 @@ const config: Config = {
         "contour": "contour 18s linear infinite",
       },
       keyframes: {
+        drift: {
+          "0%, 100%": { transform: "translate3d(0, 0, 0) rotate(3deg)" },
+          "50%": { transform: "translate3d(0, -10px, 0) rotate(2.2deg)" },
+        },
         fadeUp: {
           from: { opacity: "0", transform: "translateY(12px)" },
           to: { opacity: "1", transform: "translateY(0)" },
