@@ -30,6 +30,7 @@ ROLES = [
     ("farmer", "Agricultural operator: adds crop-focused framing and seasonal planning"),
     ("business", "Business operator: property and asset exposure reporting"),
     ("admin", "Administrator: moderation queue, users, system configuration"),
+    ("super_admin", "Super administrator: grants and revokes admin, moderates reports"),
 ]
 
 DEMO_LOCATIONS = [
@@ -57,6 +58,28 @@ def seed(db, *, allow_demo: bool) -> dict:
     created = {"roles": n_roles}
 
     settings = get_settings()
+
+    # The owner account. Promoted here rather than through the API so that a fresh database
+    # always has exactly one accountable super admin, and so that a redeploy repairs the role
+    # if it was ever changed by hand. Re-running seed is idempotent.
+    if settings.super_admin_email and settings.super_admin_password:
+        owner_email = settings.super_admin_email.lower().strip()
+        owner = db.execute(select(User).where(User.email == owner_email)).scalar_one_or_none()
+        if owner is None:
+            owner = User(email=owner_email,
+                         password_hash=hash_password(settings.super_admin_password),
+                         display_name="TerraPulse Owner", role="super_admin",
+                         is_verified=True, is_active=True)
+            db.add(owner)
+            created["super_admin"] = owner_email
+        else:
+            if owner.role != "super_admin":
+                owner.role = "super_admin"
+            owner.is_active = True
+            owner.is_verified = True
+            created.setdefault("super_admin_promoted", owner_email)
+        db.commit()
+
     if settings.admin_email and settings.admin_password:
         existing = db.execute(select(User).where(User.email == settings.admin_email.lower())).scalar_one_or_none()
         if existing is None:

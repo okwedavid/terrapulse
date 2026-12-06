@@ -131,7 +131,10 @@ class TestCommunityWorkflow:
             "latitude": 5.5, "longitude": 5.8}).json()
         r = client.post(f"/api/v1/community/reports/{created['id']}/review",
                         headers={"Authorization": f"Bearer {admin_token}"},
-                        json={"decision": "verified", "rationale": "Confirmed on site."})
+                        # a verdict now has to say *how* it was checked; "Confirmed on site."
+                        # with no method was the rubber stamp this contract forbids.
+                        json={"decision": "verified", "method": "field_visit",
+                              "rationale": "Confirmed on site."})
         assert r.status_code == 200
         assert r.json()["status"] == "verified"
         assert r.json()["is_verified"] is True
@@ -142,7 +145,8 @@ class TestCommunityWorkflow:
             "latitude": 7.73, "longitude": 8.53}).json()
         client.post(f"/api/v1/community/reports/{created['id']}/review",
                     headers={"Authorization": f"Bearer {admin_token}"},
-                    json={"decision": "verified"})
+                    json={"decision": "verified", "method": "satellite_check",
+                          "rationale": "Radar surface water over this field on the 3rd."})
         r = client.get("/api/v1/community/reports/geojson")
         assert r.json()["type"] == "FeatureCollection"
         assert r.json()["features"][0]["geometry"]["type"] == "Point"

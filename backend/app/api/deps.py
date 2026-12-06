@@ -44,15 +44,30 @@ def current_user(user: User | None = Depends(optional_user)) -> User:
     return user
 
 
+ADMIN_ROLES = ("admin", "super_admin")
+
+
 def require_admin(user: User = Depends(current_user)) -> User:
-    if user.role != "admin":
+    """Any moderator: may work the community report queue."""
+    if user.role not in ADMIN_ROLES:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Administrator role required")
+    return user
+
+
+def require_super_admin(user: User = Depends(current_user)) -> User:
+    """Only the owner: may grant and revoke roles.
+
+    Deliberately separate from require_admin. An ordinary moderator can verify reports; letting
+    them also mint new moderators (or themselves) would make the queue's audit trail meaningless.
+    """
+    if user.role != "super_admin":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Super administrator role required")
     return user
 
 
 def require_roles(*roles: str):
     def _dep(user: User = Depends(current_user)) -> User:
-        if user.role not in roles and user.role != "admin":
+        if user.role not in roles and user.role not in ADMIN_ROLES:
             raise HTTPException(status.HTTP_403_FORBIDDEN,
                                 f"Requires one of roles: {', '.join(roles)}")
         return user

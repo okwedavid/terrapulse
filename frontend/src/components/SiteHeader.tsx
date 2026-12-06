@@ -14,6 +14,10 @@ const NAV = [
   { href: "/community", label: "Community" },
 ];
 
+// Roles are on the user object returned by /auth/login, so the header can show the console
+// without another round trip. The page itself re-checks with the server.
+const MOD_ROLES = new Set(["admin", "super_admin"]);
+
 export function SiteHeader() {
   const pathname = usePathname();
   const { user, logout, ready } = useAuth();
@@ -27,7 +31,11 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
-          {NAV.map((item) => {
+          {NAV.concat(
+            user && MOD_ROLES.has((user as { role?: string }).role || "")
+              ? [{ href: "/moderation", label: "Moderation" }]
+              : [],
+          ).map((item) => {
             const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
               <Link

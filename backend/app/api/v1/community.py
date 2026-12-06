@@ -11,7 +11,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import audit, current_user, general_limiter, optional_user, require_admin
+from app.api.deps import (
+    audit, current_user, general_limiter, optional_user, require_admin, require_super_admin,
+)
 from app.db.models import CommunityReport, ReportReview, User
 from app.db.session import get_db
 from app.services.storage import UploadError, validate_and_store
@@ -23,8 +25,14 @@ DUPLICATE_RADIUS_M = 400.0
 DUPLICATE_WINDOW_H = 48.0
 
 
+VERIFICATION_METHODS = {"satellite_check", "photo", "field_visit", "cross_reference", "other"}
+
+
 class ReviewRequest(BaseModel):
     decision: str = Field(pattern="^(verified|rejected|duplicate)$")
+    # A verdict with no stated basis is a rubber stamp. The method is required for "verified"
+    # and enforced below; for a rejection a reason is enough.
+    method: str | None = Field(default=None, pattern="^(satellite_check|photo|field_visit|cross_reference|other)$")
     rationale: str | None = Field(default=None, max_length=1000)
     duplicate_of: str | None = None
 
@@ -48,6 +56,20 @@ def _serialise(r: CommunityReport) -> dict:
         "label": "UNVERIFIED COMMUNITY REPORT" if r.status == "unverified" else r.status.upper(),
         "is_verified": r.status == "verified",
     }
+
+
+def _reviewer_view(r: CommunityReport) -> dict:
+    """Everything a moderator needs to decide, including what the reporter sent."""
+    out = _serialise(r)
+    out.update({
+        "photo_url": f"/community/reports/{r.id}/photo" if r.photo_uri else None,
+        "reporter_contact": r.reporter_contact,
+        "verification_method": r.verification_method,
+        "reviewed_by": r.reviewed_by,
+        "client_fingerprint": r.client_fingerprint,
+        "description": r.description,
+    })
+    return out
 
 
 @router.post("/reports", status_code=status.HTTP_201_CREATED,
@@ -189,12 +211,83 @@ def my_reports(user: User = Depends(current_user), db: Session = Depends(get_db)
 
 @router.get("/moderation/queue", summary="Moderation queue (admin only)")
 def moderation_queue(admin: User = Depends(require_admin), db: Session = Depends(get_db),
-                     page: int = Query(default=1, ge=1), page_size: int = Query(default=25, ge=1, le=100)):
-    base = select(CommunityReport).where(CommunityReport.status == "unverified")
-    total = db.execute(select(func.count()).select_from(base.subquery())).scalar_one()
-    rows = db.execute(base.order_by(CommunityReport.created_at.asc())
+                     page: int = Query(default=1, ge=1), page_size: int = Query(default=25, ge=1, le=100),
+                     status_filter: str = Query(default="unverified", alias="status",
+                                                pattern="^(unverified|verified|rejected|duplicate|all)$"),
+                     category: str | None = Query(default=None)):
+    """Reports awaiting a decision, oldest first, with the evidence attached.
+
+    `status=all` is what the review history view uses; the default stays the actionable queue.
+    """
+    stmt = select(CommunityReport)
+    if status_filter != "all":
+        stmt = stmt.where(CommunityReport.status == status_filter)
+    if category:
+        stmt = stmt.where(CommunityReport.category == category)
+    total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
+    rows = db.execute(stmt.order_by(CommunityReport.created_at.asc())
                       .offset((page - 1) * page_size).limit(page_size)).scalars().all()
-    return {"items": [_serialise(r) for r in rows], "total": total, "page": page, "page_size": page_size}
+    # age in hours makes a stale queue visible at a glance
+    now = datetime.now(timezone.utc)
+    items = []
+    for r in rows:
+        item = _reviewer_view(r)
+        created = r.created_at if r.created_at.tzinfo else r.created_at.replace(tzinfo=timezone.utc)
+        item["age_hours"] = round((now - created).total_seconds() / 3600, 1)
+        items.append(item)
+    return {"items": items, "total": total, "page": page, "page_size": page_size,
+            "status": status_filter}
+
+
+@router.get("/moderation/stats", summary="Queue health (admin only)")
+def moderation_stats(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """How much unreviewed work is waiting, and how old it is."""
+    rows = db.execute(select(CommunityReport.status, func.count())
+                      .group_by(CommunityReport.status)).all()
+    by_status = {st: int(n) for st, n in rows}
+    oldest = db.execute(
+        select(CommunityReport.created_at).where(CommunityReport.status == "unverified")
+        .order_by(CommunityReport.created_at.asc()).limit(1)
+    ).scalar_one_or_none()
+    now = datetime.now(timezone.utc)
+    oldest_h = None
+    if oldest is not None:
+        if oldest.tzinfo is None:
+            oldest = oldest.replace(tzinfo=timezone.utc)
+        oldest_h = round((now - oldest).total_seconds() / 3600, 1)
+    return {
+        "pending": by_status.get("unverified", 0),
+        "verified": by_status.get("verified", 0),
+        "rejected": by_status.get("rejected", 0),
+        "duplicate": by_status.get("duplicate", 0),
+        "oldest_pending_hours": oldest_h,
+        "by_status": by_status,
+    }
+
+
+@router.get("/reports/{report_id}/photo", summary="Photo attached to a report (admin only)")
+def report_photo(report_id: str, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Evidence is moderator-only.
+
+    Report photos are geotagged observations sent by members of the public; serving them on the
+    public map would publish someone's location along with their picture. Moderators need to see
+    them to verify, nobody else does.
+    """
+    from pathlib import Path
+
+    from fastapi.responses import FileResponse
+
+    from app.config import get_settings
+
+    rec = db.get(CommunityReport, report_id)
+    if rec is None or not rec.photo_uri:
+        raise HTTPException(404, "No photo for this report")
+    if not rec.photo_uri.startswith("local://"):
+        raise HTTPException(410, "Photo is no longer available")
+    path = Path(get_settings().storage_dir) / rec.photo_uri[len("local://"):]
+    if not path.exists():
+        raise HTTPException(410, "Photo is no longer available")
+    return FileResponse(path)
 
 
 @router.post("/reports/{report_id}/review", summary="Verify, reject or mark duplicate (admin only)")
@@ -206,18 +299,57 @@ def review_report(report_id: str, payload: ReviewRequest, request: Request,
     if payload.decision == "duplicate" and payload.duplicate_of:
         if db.get(CommunityReport, payload.duplicate_of) is None:
             raise HTTPException(422, "duplicate_of references a report that does not exist")
+    # A moderator must not adjudicate their own submission: it is the one case where the
+    # "unverified until reviewed" label would be doing no work at all.
+    if report.user_id is not None and report.user_id == admin.id:
+        raise HTTPException(409, "You cannot review your own report - ask another moderator")
+    if payload.decision == "verified":
+        if not payload.method:
+            raise HTTPException(422, "Verifying requires a method: how was this checked?")
+        if not (payload.rationale or "").strip():
+            raise HTTPException(422, "Verifying requires a short rationale")
+    if payload.decision == "rejected" and not (payload.rationale or "").strip():
+        raise HTTPException(422, "Rejecting requires a reason, so the reporter can be told why")
     report.status = payload.decision
     report.verification_note = payload.rationale
+    report.verification_method = payload.method
     report.reviewed_by = admin.id
     report.reviewed_at = datetime.now(timezone.utc)
     if payload.decision == "duplicate":
         report.duplicate_of = payload.duplicate_of or report.duplicate_of
     db.add(ReportReview(report_id=report.id, reviewer_id=admin.id, decision=payload.decision,
-                        rationale=payload.rationale))
+                        rationale=payload.rationale,
+                        detail={"method": payload.method, "duplicate_of": payload.duplicate_of}))
     audit(db, action=f"community.report.{payload.decision}", actor_id=admin.id,
-          entity="community_report", entity_id=report.id, request=request)
+          entity="community_report", entity_id=report.id, request=request,
+          detail={"method": payload.method, "rationale": payload.rationale})
     db.commit()
-    return _serialise(report)
+    return _reviewer_view(report)
+
+
+@router.get("/moderation/reviewers", summary="Who has reviewed, and how many (admin only)")
+def moderation_reviewers(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Accountability view: every decision is attributable.
+
+    A report that says "verified" is only worth something if you can see who said so and what
+    they based it on.
+    """
+    rows = db.execute(
+        select(ReportReview.reviewer_id, ReportReview.decision, func.count())
+        .group_by(ReportReview.reviewer_id, ReportReview.decision)
+    ).all()
+    names = {
+        u.id: (u.display_name or u.email)
+        for u in db.execute(select(User)).scalars().all()
+    }
+    out: dict[str, dict] = {}
+    for reviewer_id, decision, n in rows:
+        entry = out.setdefault(reviewer_id, {"reviewer_id": reviewer_id,
+                                             "reviewer": names.get(reviewer_id, "unknown"),
+                                             "verified": 0, "rejected": 0, "duplicate": 0})
+        entry[decision] = int(n)
+    return {"reviewers": sorted(out.values(), key=lambda e: -(e["verified"] + e["rejected"])),
+            "note": "Counts are of moderation decisions, not of reports submitted."}
 
 
 @router.get("/stats", summary="Community reporting statistics")

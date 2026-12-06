@@ -2,7 +2,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
-    auth, community, environment, locations, notifications, reports, satellite, scenarios,
+    admin, auth, community, environment, locations, notifications, reports, satellite, scenarios,
     system, terraguide,
 )
 
@@ -17,3 +17,4 @@ api_router.include_router(community.router)
 api_router.include_router(terraguide.router)
 api_router.include_router(reports.router)
 api_router.include_router(notifications.router)
+api_router.include_router(admin.router)

@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     refresh_token_days: int = 14
     admin_email: str | None = None
     admin_password: str | None = None
+    # The single owner account. Set TERP_SUPER_ADMIN_EMAIL / TERP_SUPER_ADMIN_PASSWORD and seed
+    # promotes (or creates) that user to super_admin on every boot.
+    super_admin_email: str | None = None
+    super_admin_password: str | None = None
     require_email_verification: bool = False
 
     # --- web ---

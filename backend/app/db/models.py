@@ -39,6 +39,8 @@ class User(Base, TimestampMixin):
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str | None] = mapped_column(String(120))
+    # public|farmer|business|admin|super_admin. "super_admin" may additionally grant and revoke
+    # the admin role; plain "admin" moderates reports and nothing more.
     role: Mapped[str] = mapped_column(String(32), default="public")
     organisation: Mapped[str | None] = mapped_column(String(160))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -283,6 +285,10 @@ class CommunityReport(Base, TimestampMixin):
     photo_checksum: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(24), default="unverified")  # unverified|verified|rejected|duplicate
     verification_note: Mapped[str | None] = mapped_column(Text)
+    # What the reviewer actually did to check it. A moderator marking a report "verified" with
+    # no stated basis is indistinguishable from a rubber stamp, so the method is recorded
+    # alongside the verdict: satellite_check | photo | field_visit | cross_reference | other.
+    verification_method: Mapped[str | None] = mapped_column(String(32))
     reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     duplicate_of: Mapped[str | None] = mapped_column(ForeignKey("community_reports.id"))
@@ -301,6 +307,7 @@ class ReportReview(Base, TimestampMixin):
     reviewer_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     decision: Mapped[str] = mapped_column(String(24))
     rationale: Mapped[str | None] = mapped_column(Text)
+    detail: Mapped[dict | None] = mapped_column(JSON)      # method, duplicate_of, ...
 
     report: Mapped[CommunityReport] = relationship(back_populates="reviews")
 
