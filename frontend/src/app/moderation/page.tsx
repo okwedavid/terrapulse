@@ -222,11 +222,11 @@ export default function ModerationPage() {
 
                   {/* decision controls */}
                   <div className="mt-4 grid gap-2 border-t border-forest/8 pt-3 sm:grid-cols-[auto_1fr]">
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1 self-start">
                       {DECISIONS.map((opt) => (
                         <button key={opt.id} type="button" onClick={() => setDraft(r.id, { decision: opt.id })}
                           aria-pressed={d.decision === opt.id}
-                          className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          className={`self-start rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                             d.decision === opt.id
                               ? opt.tone === "jade" ? "bg-jade text-white"
                                 : opt.tone === "coral" ? "bg-coral-600 text-white"

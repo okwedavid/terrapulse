@@ -36,11 +36,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReady(true);
       return;
     }
+    // /auth/me returns the user object at the top level, not wrapped in {user}. Reading r.user
+    // here left `user` undefined after every reload, which silently hid the Moderation nav link
+    // and every other role-gated control for a signed-in moderator.
     api
-      .get<{ user: User }>("/auth/me", stored)
+      .get<User | { user: User }>("/auth/me", stored)
       .then((r) => {
         if (cancelled) return;
-        setUser(r.user);
+        const restored = ("user" in r && r.user ? r.user : (r as User));
+        setUser(restored);
         setToken(stored);
       })
       .catch(() => {
